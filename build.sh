@@ -22,16 +22,16 @@ if [[ "${EDK2CIX_NO_DOCKER:-0}" == 1 ]]; then
   exec python3 "$ROOT/scripts/build.py" "$@"
 fi
 
-if ! command -v docker >/dev/null; then
-  echo "docker is required (or set EDK2CIX_NO_DOCKER=1 inside a prepared environment)" >&2
+if ! command -v podman >/dev/null; then
+  echo "podman is required (or set EDK2CIX_NO_DOCKER=1 inside a prepared environment)" >&2
   exit 1
 fi
 
 # Rebuild the container when docker/Dockerfile changes.
 tag="$(cat "$ROOT/docker/Dockerfile" | { sha256sum 2>/dev/null || shasum -a 256; } | cut -c1-12)"
-if ! docker image inspect "$IMAGE:$tag" >/dev/null 2>&1; then
+if ! podman image inspect "$IMAGE:$tag" >/dev/null 2>&1; then
   echo "[edk2-cix] building container $IMAGE:$tag"
-  docker build -t "$IMAGE:$tag" "$ROOT/docker"
+  podman build -t "$IMAGE:$tag" "$ROOT/docker"
 fi
 
 mounts=()
@@ -62,8 +62,8 @@ done
 tty=()
 [[ -t 1 ]] && tty=(-t)
 
-exec docker run --rm ${tty[@]+"${tty[@]}"} \
-  --user "$(id -u):$(id -g)" -e HOME=/tmp \
+exec podman run --rm ${tty[@]+"${tty[@]}"} \
+  -e HOME=/tmp \
   -v "$ROOT:/work" -w /work \
   "${mounts[@]+"${mounts[@]}"}" "${envs[@]+"${envs[@]}"}" \
   "$IMAGE:$tag" python3 scripts/build.py "${args[@]+"${args[@]}"}"

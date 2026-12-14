@@ -7,7 +7,7 @@
 # is used, so firmware built on an Apple Silicon Mac, on an x86_64 PC and in
 # GitHub Actions comes from the same compiler version.
 
-FROM debian:12-slim
+FROM docker.io/library/debian:12-slim
 
 ARG TARGETARCH
 ARG GCC_VERSION=10.2-2020.11
