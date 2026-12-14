@@ -1013,6 +1013,72 @@ DefinitionBlock ("", "SSDT", 2, "CIXTEK", "SKY1EDK2", 0x00000001)
                 Name (BUF1, Buffer (0x0A){})
                 TRAS (BUF0, SizeOf (BUF0), BUF1, SizeOf (BUF1))
             }
+
+            Method (SFMN, 0, Serialized)
+            {
+                Name (BUF0, Buffer (0x0A)
+                {
+                    /* 0000 */  0xDA, 0x03, 0xAA, 0x00, 0x52, 0x00, 0x00, 0x00,  // ....R...
+                    /* 0008 */  0x01, 0x00                                       // ..
+                })
+                Name (BUF1, Buffer (0x0A){})
+                TRAS (BUF0, SizeOf (BUF0), BUF1, SizeOf (BUF1))
+            }
+
+            Method (SFPW, 3, Serialized)
+            {
+                If ((Arg0 > 0x64))
+                {
+                    Return (One)
+                }
+
+                \_SB.EC0.SFMN ()
+                Name (BUF0, Buffer (0x0D)
+                {
+                    /* 0000 */  0xDA, 0x03, 0x00, 0x00, 0x25, 0x00, 0x00, 0x00,  // ....%...
+                    /* 0008 */  0x04, 0x00, 0x00, 0x00, 0x00                     // .....
+                })
+                Name (BUF1, Buffer (0x0A){})
+                CreateByteField (BUF0, 0x02, CSUM)
+                CreateByteField (BUF0, 0x0A, DUTY)
+                CreateByteField (BUF0, 0x0B, PWMT)
+                CreateByteField (BUF0, 0x0C, INDX)
+                DUTY = Arg0
+                PWMT = Arg1
+                INDX = Arg2
+                Mid (BUF0, One, (SizeOf (BUF0) - One), Local0)
+                CSUM = (CKSB (Local0) & 0xFF)
+                If ((\_SB.EC0.TRAS (BUF0, SizeOf (BUF0), BUF1, SizeOf (BUF1)) != Zero))
+                {
+                    Return (0x02)
+                }
+
+                Return (Zero)
+            }
+
+            Method (GFPW, 2, Serialized)
+            {
+                Name (BUF0, Buffer (0x0B)
+                {
+                    /* 0000 */  0xDA, 0x03, 0xD5, 0x00, 0x26, 0x00, 0x00, 0x00,  // ....&...
+                    /* 0008 */  0x02, 0x00, 0x00                                 // ...
+                })
+                CreateByteField (BUF0, 0x02, CSUM)
+                CreateByteField (BUF0, 0x09, PWMT)
+                CreateByteField (BUF0, 0x0A, INDX)
+                PWMT = Arg0
+                INDX = Arg1
+                Mid (BUF0, One, (SizeOf (BUF0) - One), Local0)
+                CSUM = (CKSB (Local0) & 0xFF)
+                Name (BUF1, Buffer (0x0C){})
+                CreateByteField (BUF1, 0x0B, DUTY)
+                If ((\_SB.EC0.TRAS (BUF0, SizeOf (BUF0), BUF1, SizeOf (BUF1)) == Zero))
+                {
+                    Return (DUTY) /* \_SB_.EC0_.GFPW.DUTY */
+                }
+
+                Return (0xFFFFFFFF)
+            }
         }
 
         Scope (\_SB.GPI4)
@@ -2513,6 +2579,18 @@ DefinitionBlock ("", "SSDT", 2, "CIXTEK", "SKY1EDK2", 0x00000001)
             Method (SFPF, 0, Serialized)
             {
                 \_SB.SPFP ()
+            }
+
+            Method (SFPW, 3, Serialized)
+            {
+                Local0 = \_SB.EC0.SFPW (Arg0, Arg1, Arg2)
+                Return (Local0)
+            }
+
+            Method (GFPW, 2, Serialized)
+            {
+                Local0 = \_SB.EC0.GFPW (Arg0, Arg1)
+                Return (Local0)
             }
         }
 
